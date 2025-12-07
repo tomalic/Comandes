@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <title>Control de comandes embotits</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <h1>Control de comandes</h1>
+      <p class="app-subtitle">Sobrassada · Llonganissa · Camaiot · Botifarrons</p>
+    </header>
+
+    <main>
+      <!-- PANTALLA INICI -->
+      <section id="screen-home" class="screen active">
+        <h2>Inici</h2>
+        <div class="home-buttons">
+          <button class="nav-btn" data-target="screen-registre">Registre</button>
+          <button class="nav-btn" data-target="screen-comanda">Comanda</button>
+          <button class="nav-btn" data-target="screen-cobro">Cobro</button>
+          <button class="nav-btn" data-target="screen-config">Configuració</button>
+        </div>
+      </section>
+
+      <!-- PANTALLA REGISTRE -->
+      <section id="screen-registre" class="screen">
+        <h2>Registre de comanda</h2>
+        <form id="registre-form">
+          <div class="form-group">
+            <label for="client-name">Nom del client</label>
+            <input type="text" id="client-name" required placeholder="Nom i llinatges" />
+          </div>
+
+          <div class="form-group">
+            <label for="notes">Observacions</label>
+            <textarea id="notes" rows="2" placeholder="Allergies, preferències, etc."></textarea>
+          </div>
+
+          <h3>Productes</h3>
+
+          <div class="product-block">
+            <h4>Sobrassada coenta</h4>
+            <div class="counter" data-product-id="sobrassada_coenta">
+              <button type="button" class="counter-btn" data-action="minus">−</button>
+              <span class="counter-value">0</span>
+              <button type="button" class="counter-btn" data-action="plus">+</button>
+            </div>
+            <div class="form-inline">
+              <label>Pes aproximat (kg)</label>
+              <input type="number" step="0.01" min="0" class="weight-input"
+                     data-weight-id="sobrassada_coenta" placeholder="0,00" />
+            </div>
+          </div>
+
+          <div class="product-block">
+            <h4>Sobrassada dolça</h4>
+            <div class="counter" data-product-id="sobrassada_dolca">
+              <button type="button" class="counter-btn" data-action="minus">−</button>
+              <span class="counter-value">0</span>
+              <button type="button" class="counter-btn" data-action="plus">+</button>
+            </div>
+            <div class="form-inline">
+              <label>Pes aproximat (kg)</label>
+              <input type="number" step="0.01" min="0" class="weight-input"
+                     data-weight-id="sobrassada_dolca" placeholder="0,00" />
+            </div>
+          </div>
+
+          <div class="product-block">
+            <h4>Llonganissa coenta</h4>
+            <div class="counter" data-product-id="llonganissa_coenta">
+              <button type="button" class="counter-btn" data-action="minus">−</button>
+              <span class="counter-value">0</span>
+              <button type="button" class="counter-btn" data-action="plus">+</button>
+            </div>
+          </div>
+
+          <div class="product-block">
+            <h4>Llonganissa dolça</h4>
+            <div class="counter" data-product-id="llonganissa_dolca">
+              <button type="button" class="counter-btn" data-action="minus">−</button>
+              <span class="counter-value">0</span>
+              <button type="button" class="counter-btn" data-action="plus">+</button>
+            </div>
+          </div>
+
+          <div class="product-block">
+            <h4>Camaiot</h4>
+            <div class="counter" data-product-id="camaiot">
+              <button type="button" class="counter-btn" data-action="minus">−</button>
+              <span class="counter-value">0</span>
+              <button type="button" class="counter-btn" data-action="plus">+</button>
+            </div>
+          </div>
+
+          <div class="product-block">
+            <h4>Botifarrons (unitats)</h4>
+            <div class="counter" data-product-id="botifarrons_unitats">
+              <button type="button" class="counter-btn" data-action="minus">−</button>
+              <span class="counter-value">0</span>
+              <button type="button" class="counter-btn" data-action="plus">+</button>
+            </div>
+          </div>
+
+          <div class="product-block">
+            <h4>Botifarrons (enfiloi)</h4>
+            <div class="counter" data-product-id="botifarrons_enfiloi">
+              <button type="button" class="counter-btn" data-action="minus">−</button>
+              <span class="counter-value">0</span>
+              <button type="button" class="counter-btn" data-action="plus">+</button>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" id="registre-cancel" class="secondary-btn">Tornar</button>
+            <button type="submit" class="primary-btn">Confirmar comanda</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- PANTALLA COMANDA (LLISTAT) -->
+      <section id="screen-comanda" class="screen">
+        <h2>Llistat de comandes</h2>
+        <div id="order-list" class="list-container"></div>
+        <div class="form-actions">
+          <button type="button" class="secondary-btn nav-btn" data-target="screen-home">Tornar</button>
+        </div>
+      </section>
+
+      <!-- PANTALLA EDICIÓ COMANDA -->
+      <section id="screen-edit-order" class="screen">
+        <h2>Editar comanda</h2>
+        <div id="edit-order-header" class="edit-header"></div>
+        <div id="edit-order-items" class="list-container"></div>
+        <div class="total-box">
+          <span>Total comanda:</span>
+          <strong id="edit-order-total">0,00 €</strong>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="edit-order-back" class="secondary-btn">Cancel·lar</button>
+          <button type="button" id="edit-order-save" class="primary-btn">Confirmar</button>
+        </div>
+      </section>
+
+      <!-- PANTALLA COBRO -->
+      <section id="screen-cobro" class="screen">
+        <h2>Cobro</h2>
+        <p class="hint">
+          Es mostren només les comandes amb import calculat i pendents de cobrar.
+        </p>
+        <div id="cobro-list" class="list-container"></div>
+        <div class="form-actions">
+          <button type="button" class="secondary-btn nav-btn" data-target="screen-home">Tornar</button>
+        </div>
+      </section>
+
+      <!-- PANTALLA CONFIGURACIÓ -->
+      <section id="screen-config" class="screen">
+        <h2>Configuració de preus</h2>
+        <form id="config-form">
+          <div class="form-group">
+            <label for="currency-symbol">Símbol de moneda</label>
+            <input type="text" id="currency-symbol" maxlength="3" value="€" />
+          </div>
+
+          <h3>Preu per kg</h3>
+
+          <div class="form-group">
+            <label>Sobrassada coenta (€/kg)</label>
+            <input type="number" step="0.01" min="0" data-price-id="sobrassada_coenta" />
+          </div>
+
+          <div class="form-group">
+            <label>Sobrassada dolça (€/kg)</label>
+            <input type="number" step="0.01" min="0" data-price-id="sobrassada_dolca" />
+          </div>
+
+          <div class="form-group">
+            <label>Llonganissa coenta (€/kg)</label>
+            <input type="number" step="0.01" min="0" data-price-id="llonganissa_coenta" />
+          </div>
+
+          <div class="form-group">
+            <label>Llonganissa dolça (€/kg)</label>
+            <input type="number" step="0.01" min="0" data-price-id="llonganissa_dolca" />
+          </div>
+
+          <div class="form-group">
+            <label>Camaiot (€/kg)</label>
+            <input type="number" step="0.01" min="0" data-price-id="camaiot" />
+          </div>
+
+          <div class="form-group">
+            <label>Botifarrons (unitats) (€/kg)</label>
+            <input type="number" step="0.01" min="0" data-price-id="botifarrons_unitats" />
+          </div>
+
+          <div class="form-group">
+            <label>Botifarrons (enfiloi) (€/kg)</label>
+            <input type="number" step="0.01" min="0" data-price-id="botifarrons_enfiloi" />
+          </div>
+
+          <div class="form-actions">
+            <button type="button" id="export-csv" class="secondary-btn">Exportar CSV</button>
+            <button type="submit" class="primary-btn">Desar configuració</button>
+          </div>
+        </form>
+
+        <div class="form-actions">
+          <button type="button" class="secondary-btn nav-btn" data-target="screen-home">Tornar</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
