@@ -1,6 +1,6 @@
 // --------- MODEL BÀSIC ---------
 
-const STORAGE_KEY = "embotits-comandes-v2";
+const STORAGE_KEY = "embotits-comandes-v3";
 
 const PRODUCT_DEFS = [
   { id: "sobrassada_coenta", label: "Sobrassada coenta" },
@@ -16,9 +16,11 @@ let state = {
   orders: [],
   settings: {
     currencySymbol: "€",
-    prices: {} // { productId: pricePerKg }
+    prices: {}
   },
-  nextId: 1
+  nextId: 1,
+  lastOrdersChange: null, // última modificació de comandes
+  lastExported: null      // última exportació CSV
 };
 
 // --------- UTILITATS ---------
@@ -34,7 +36,9 @@ function loadState() {
         settings: {
           currencySymbol: parsed.settings?.currencySymbol || "€",
           prices: parsed.settings?.prices || {}
-        }
+        },
+        lastOrdersChange: parsed.lastOrdersChange || null,
+        lastExported: parsed.lastExported || null
       };
     }
   } catch (e) {
@@ -48,6 +52,11 @@ function saveState() {
   } catch (e) {
     console.error("Error desant dades:", e);
   }
+}
+
+// marca que hi ha canvis en les comandes
+function touchOrders() {
+  state.lastOrdersChange = new Date().toISOString();
 }
 
 function formatCurrency(value) {
@@ -183,6 +192,7 @@ function handleRegistreSubmit(e) {
   };
 
   state.orders.push(order);
+  touchOrders();
   saveState();
 
   resetRegistreForm();
@@ -264,7 +274,6 @@ function renderOrderList() {
   }
 
   const ordersSorted = [...state.orders].sort((a, b) => {
-    // Cobrat al final de la llista
     if (a.status.paid && !b.status.paid) return 1;
     if (!a.status.paid && b.status.paid) return -1;
     return new Date(b.createdAt) - new Date(a.createdAt);
@@ -319,7 +328,6 @@ function renderOrderList() {
       }
     `;
 
-    // Color segons estat
     if (order.status.paid) {
       div.classList.add("status-paid");
     } else if (order.status.delivered) {
@@ -430,7 +438,6 @@ function openOrderEditor(orderId) {
     itemsDiv.appendChild(row);
   });
 
-  // Listeners per quantitats i pesos
   itemsDiv.querySelectorAll(".counter-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const action = btn.getAttribute("data-action");
@@ -491,6 +498,7 @@ function updateEditLine(productId) {
     totalSpan.textContent = formatCurrency(lineTotal);
   }
 
+  touchOrders();
   updateEditOrderTotal(currentEditOrderId);
   saveState();
 }
@@ -502,7 +510,6 @@ function updateEditOrderTotal(orderId) {
   order.total = round2(total);
   const totalSpan = document.getElementById("edit-order-total");
   totalSpan.textContent = formatCurrency(order.total);
-  saveState();
 }
 
 function setupEditOrderButtons() {
@@ -519,11 +526,10 @@ function setupEditOrderButtons() {
     const order = state.orders.find(o => o.id === currentEditOrderId);
     if (!order) return;
 
-    // Actualitzar client i observacions
-    order.clientName = document.getElementById("edit-client-name").value.trim() || order.clientName;
+    order.clientName =
+      document.getElementById("edit-client-name").value.trim() || order.clientName;
     order.notes = document.getElementById("edit-notes").value.trim();
 
-    // Eliminam línies sense quantitat ni pes
     order.items = order.items.filter(
       it =>
         (it.quantity || 0) > 0 ||
@@ -532,6 +538,7 @@ function setupEditOrderButtons() {
     );
 
     updateEditOrderTotal(order.id);
+    touchOrders();
     saveState();
     alert("Comanda actualitzada.");
     currentEditOrderId = null;
@@ -603,13 +610,14 @@ function renderCobroList() {
 
       preparedCheckbox.addEventListener("change", () => {
         order.status.prepared = preparedCheckbox.checked;
+        touchOrders();
         saveState();
-        // Actualitzar colors a llistat de comandes
         renderOrderList();
       });
 
       deliveredCheckbox.addEventListener("change", () => {
         order.status.delivered = deliveredCheckbox.checked;
+        touchOrders();
         saveState();
         renderOrderList();
       });
@@ -619,14 +627,13 @@ function renderCobroList() {
         order.status.amountReceived = val;
         if (val > 0) {
           order.status.paid = true;
-          saveState();
-          renderOrderList(); // canvia color i es mou al final
-          renderCobroList(); // desapareix de cobro
         } else {
           order.status.paid = false;
-          saveState();
-          renderOrderList();
         }
+        touchOrders();
+        saveState();
+        renderOrderList();
+        renderCobroList();
       });
 
       container.appendChild(div);
@@ -745,6 +752,49 @@ function exportCSV() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+
+  // marcam que hem exportat després de l'última modificació
+  state.lastExported = new Date().toISOString();
+  saveState();
+}
+
+// Esborrar totes les comandes (només si export està al dia)
+function handleDeleteAllOrders() {
+  if (!state.orders.length) {
+    alert("No hi ha comandes per esborrar.");
+    return;
+  }
+
+  if (!state.lastExported) {
+    alert("Abans d'esborrar, exporta les comandes a CSV.");
+    return;
+  }
+
+  if (state.lastOrdersChange) {
+    const lastExp = new Date(state.lastExported);
+    const lastChange = new Date(state.lastOrdersChange);
+    if (lastExp < lastChange) {
+      alert(
+        "Hi ha canvis recents que no s'han exportat.\n" +
+        "Exporta de nou el CSV abans d'esborrar totes les comandes."
+      );
+      return;
+    }
+  }
+
+  const ok = confirm(
+    "Segur que vols esborrar TOTES les comandes?\n" +
+    "Aquesta acció no es pot desfer."
+  );
+  if (!ok) return;
+
+  state.orders = [];
+  state.nextId = 1;
+  touchOrders();
+  saveState();
+  renderOrderList();
+  renderCobroList();
+  alert("Totes les comandes s'han esborrat.");
 }
 
 // --------- INICIALITZACIÓ ---------
@@ -764,6 +814,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const exportBtn = document.getElementById("export-csv");
   exportBtn.addEventListener("click", exportCSV);
+
+  const deleteBtn = document.getElementById("delete-all-orders");
+  deleteBtn.addEventListener("click", handleDeleteAllOrders);
 
   renderOrderList();
 });

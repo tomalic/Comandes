@@ -19,7 +19,6 @@
   <div class="app">
     <header class="app-header">
       <div class="app-header-inner">
-        <!-- Logo de sobrassada -->
         <img src="icon-192.png" alt="Logo sobrassada" class="app-logo" />
         <div>
           <h1>Comandes embotits</h1>
@@ -239,6 +238,16 @@
             <button type="submit" class="primary-btn">Desar configuració</button>
           </div>
         </form>
+
+        <div class="form-actions">
+          <button type="button" id="delete-all-orders" class="danger-btn">
+            Esborrar totes les comandes
+          </button>
+        </div>
+        <p class="hint">
+          Només es podran esborrar totes les comandes si abans s'ha exportat un CSV
+          amb totes les dades actualitzades.
+        </p>
 
         <div class="form-actions">
           <button type="button" class="secondary-btn nav-btn" data-target="screen-home">Tornar</button>
