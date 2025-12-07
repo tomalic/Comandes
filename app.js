@@ -1,6 +1,6 @@
 // --------- MODEL BÀSIC ---------
 
-const STORAGE_KEY = "embotits-comandes-v1";
+const STORAGE_KEY = "embotits-comandes-v2";
 
 const PRODUCT_DEFS = [
   { id: "sobrassada_coenta", label: "Sobrassada coenta" },
@@ -71,7 +71,6 @@ function showScreen(id) {
     sec.classList.toggle("active", sec.id === id);
   });
 
-  // Quan tornam a certes pantalles, recarregam dades
   if (id === "screen-comanda") {
     renderOrderList();
   } else if (id === "screen-cobro") {
@@ -103,16 +102,16 @@ function setupNavigation() {
 function resetRegistreForm() {
   document.getElementById("client-name").value = "";
   document.getElementById("notes").value = "";
-  document.querySelectorAll(".counter-value").forEach(span => {
+  document.querySelectorAll("#screen-registre .counter-value").forEach(span => {
     span.textContent = "0";
   });
-  document.querySelectorAll(".weight-input").forEach(inp => {
+  document.querySelectorAll("#screen-registre .weight-input").forEach(inp => {
     inp.value = "";
   });
 }
 
 function setupRegistreCounters() {
-  document.querySelectorAll(".counter-btn").forEach(btn => {
+  document.querySelectorAll("#screen-registre .counter-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const action = btn.getAttribute("data-action");
       const counter = btn.closest(".counter");
@@ -137,17 +136,15 @@ function handleRegistreSubmit(e) {
 
   const items = [];
 
-  // Recorrem tots els productes
-  document.querySelectorAll(".counter").forEach(counter => {
+  document.querySelectorAll("#screen-registre .counter").forEach(counter => {
     const productId = counter.getAttribute("data-product-id");
     const qty = parseInt(
       counter.querySelector(".counter-value").textContent,
       10
     ) || 0;
 
-    // Pes aproximat (només per sobrassades, però el codi és general)
     const weightInput = document.querySelector(
-      `.weight-input[data-weight-id="${productId}"]`
+      `#screen-registre .weight-input[data-weight-id="${productId}"]`
     );
     const approxKg = weightInput ? Number(weightInput.value) || 0 : 0;
 
@@ -156,7 +153,7 @@ function handleRegistreSubmit(e) {
         productId,
         quantity: qty,
         approxWeightKg: approxKg > 0 ? approxKg : null,
-        weightKg: null, // pes definitiu (edit comanda)
+        weightKg: null,
         lineTotal: 0
       });
     }
@@ -193,7 +190,68 @@ function handleRegistreSubmit(e) {
   showScreen("screen-comanda");
 }
 
-// --------- LLISTAT DE COMANDES ---------
+// --------- LLISTAT DE COMANDES + TOTALS ---------
+
+function buildItemsSummary(order) {
+  if (!order.items || !order.items.length) return "";
+  const parts = order.items.map(it => {
+    const label = getProductLabel(it.productId);
+    const pieces = [];
+    const qty = it.quantity || 0;
+    const w = it.weightKg || it.approxWeightKg || 0;
+    if (qty > 0) pieces.push(`${qty} u`);
+    if (w > 0) pieces.push(`${round2(w)} kg`);
+    if (!pieces.length) return label;
+    return `${label} (${pieces.join(", ")})`;
+  });
+  return parts.join(" · ");
+}
+
+function renderOrderTotals() {
+  const container = document.getElementById("order-totals");
+  if (!container) return;
+
+  if (!state.orders.length) {
+    container.innerHTML = "";
+    return;
+  }
+
+  const totals = {};
+  PRODUCT_DEFS.forEach(p => {
+    totals[p.id] = { qty: 0, weight: 0 };
+  });
+
+  state.orders.forEach(order => {
+    order.items.forEach(item => {
+      if (!totals[item.productId]) {
+        totals[item.productId] = { qty: 0, weight: 0 };
+      }
+      totals[item.productId].qty += item.quantity || 0;
+      const w = item.weightKg || item.approxWeightKg || 0;
+      totals[item.productId].weight += w;
+    });
+  });
+
+  const lines = [];
+  PRODUCT_DEFS.forEach(prod => {
+    const t = totals[prod.id];
+    if (!t || (t.qty === 0 && t.weight === 0)) return;
+    const parts = [];
+    if (t.qty > 0) parts.push(`${t.qty} unitats`);
+    if (t.weight > 0) parts.push(`${round2(t.weight)} kg`);
+    lines.push(`<div>${prod.label}: ${parts.join(" · ")}</div>`);
+  });
+
+  if (!lines.length) {
+    container.innerHTML = "";
+    return;
+  }
+
+  container.innerHTML = `
+    <h3>Totals de tots els productes</h3>
+    ${lines.join("")}
+  `;
+}
 
 function renderOrderList() {
   const container = document.getElementById("order-list");
@@ -201,12 +259,16 @@ function renderOrderList() {
 
   if (!state.orders.length) {
     container.innerHTML = "<p>No hi ha comandes enregistrades.</p>";
+    document.getElementById("order-totals").innerHTML = "";
     return;
   }
 
-  const ordersSorted = [...state.orders].sort(
-    (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-  );
+  const ordersSorted = [...state.orders].sort((a, b) => {
+    // Cobrat al final de la llista
+    if (a.status.paid && !b.status.paid) return 1;
+    if (!a.status.paid && b.status.paid) return -1;
+    return new Date(b.createdAt) - new Date(a.createdAt);
+  });
 
   ordersSorted.forEach(order => {
     const div = document.createElement("div");
@@ -232,6 +294,8 @@ function renderOrderList() {
 
     const statusStr = statusParts.length ? statusParts.join(" · ") : "Pendent";
 
+    const itemsSummary = buildItemsSummary(order);
+
     div.innerHTML = `
       <div class="order-row-header">
         <div>
@@ -244,11 +308,25 @@ function renderOrderList() {
         </div>
       </div>
       ${
+        itemsSummary
+          ? `<div class="order-row-items">${itemsSummary}</div>`
+          : ""
+      }
+      ${
         order.notes
           ? `<div class="order-row-subtitle">Obs.: ${order.notes}</div>`
           : ""
       }
     `;
+
+    // Color segons estat
+    if (order.status.paid) {
+      div.classList.add("status-paid");
+    } else if (order.status.delivered) {
+      div.classList.add("status-delivered");
+    } else if (order.status.prepared) {
+      div.classList.add("status-prepared");
+    }
 
     div.addEventListener("click", () => {
       openOrderEditor(order.id);
@@ -256,11 +334,29 @@ function renderOrderList() {
 
     container.appendChild(div);
   });
+
+  renderOrderTotals();
 }
 
-// --------- EDICIÓ COMANDA ---------
+// --------- EDICIÓ COMANDA COMPLETA ---------
 
 let currentEditOrderId = null;
+
+function ensureAllItems(order) {
+  PRODUCT_DEFS.forEach(prod => {
+    let item = order.items.find(it => it.productId === prod.id);
+    if (!item) {
+      item = {
+        productId: prod.id,
+        quantity: 0,
+        approxWeightKg: null,
+        weightKg: null,
+        lineTotal: 0
+      };
+      order.items.push(item);
+    }
+  });
+}
 
 function openOrderEditor(orderId) {
   const order = state.orders.find(o => o.id === orderId);
@@ -268,7 +364,15 @@ function openOrderEditor(orderId) {
 
   currentEditOrderId = orderId;
 
-  const headerDiv = document.getElementById("edit-order-header");
+  ensureAllItems(order);
+
+  const clientInput = document.getElementById("edit-client-name");
+  const notesInput = document.getElementById("edit-notes");
+  const dateDiv = document.getElementById("edit-order-date");
+
+  clientInput.value = order.clientName;
+  notesInput.value = order.notes || "";
+
   const created = new Date(order.createdAt);
   const dateStr = created.toLocaleDateString("ca-ES", {
     day: "2-digit",
@@ -276,104 +380,116 @@ function openOrderEditor(orderId) {
     hour: "2-digit",
     minute: "2-digit"
   });
-
-  headerDiv.innerHTML = `
-    <strong>${order.clientName}</strong>
-    <span>${dateStr}</span>
-    ${order.notes ? `<div>Obs.: ${order.notes}</div>` : ""}
-  `;
+  dateDiv.textContent = `Data de la comanda: ${dateStr}`;
 
   const itemsDiv = document.getElementById("edit-order-items");
   itemsDiv.innerHTML = "";
 
-  order.items.forEach((item, index) => {
+  PRODUCT_DEFS.forEach(prod => {
+    const item = order.items.find(it => it.productId === prod.id);
+    const pricePerKg = state.settings.prices[prod.id] || 0;
+    const qty = item.quantity || 0;
+    const weight = item.weightKg || item.approxWeightKg || 0;
+
+    if (!item.lineTotal && weight > 0 && pricePerKg > 0) {
+      item.lineTotal = round2(weight * pricePerKg);
+    }
+
     const row = document.createElement("div");
     row.className = "edit-item-row";
-
-    const approx = item.approxWeightKg
-      ? ` · Pes aprox: ${item.approxWeightKg.toFixed(2)} kg`
-      : "";
-
-    const pricePerKg = state.settings.prices[item.productId] || 0;
-
-    const kgValue =
-      item.weightKg !== null ? Math.floor(item.weightKg) : "";
-    const gValue =
-      item.weightKg !== null
-        ? Math.round((item.weightKg - Math.floor(item.weightKg)) * 1000)
-        : "";
-
     row.innerHTML = `
-      <div class="edit-item-row-title">${getProductLabel(item.productId)}</div>
+      <div class="edit-item-row-title">${prod.label}</div>
       <div class="edit-item-row-subtitle">
-        Quantitat: ${item.quantity || 0}${approx}
         ${
           pricePerKg
-            ? ` · Preu: ${pricePerKg.toFixed(2)} ${
+            ? `Preu: ${pricePerKg.toFixed(2)} ${
                 state.settings.currencySymbol || "€"
               }/kg`
-            : " · (Falta preu)"
+            : "Preu no definit"
         }
       </div>
-      <div class="edit-item-inputs">
-        <div class="form-group">
-          <label>Kg</label>
-          <input type="number" step="1" min="0" class="edit-kg-input"
-                 data-index="${index}" value="${kgValue}" />
+      <div class="edit-item-controls" data-product-id="${prod.id}">
+        <div class="counter small-counter">
+          <button type="button" class="counter-btn" data-action="minus">−</button>
+          <span class="counter-value">${qty}</span>
+          <button type="button" class="counter-btn" data-action="plus">+</button>
         </div>
-        <div class="form-group">
-          <label>g</label>
-          <input type="number" step="10" min="0" max="999" class="edit-g-input"
-                 data-index="${index}" value="${gValue}" />
+        <div class="form-inline">
+          <label>Pes (kg)</label>
+          <input type="number" step="0.01" min="0"
+                 class="edit-weight-input"
+                 value="${weight ? weight : ""}" />
         </div>
       </div>
       <div class="edit-item-amount">
-        Import: <span class="line-total" data-index="${index}">${formatCurrency(
+        Import: <span class="line-total" data-product-id="${prod.id}">${formatCurrency(
       item.lineTotal || 0
     )}</span>
       </div>
     `;
-
     itemsDiv.appendChild(row);
+  });
+
+  // Listeners per quantitats i pesos
+  itemsDiv.querySelectorAll(".counter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const action = btn.getAttribute("data-action");
+      const controls = btn.closest(".edit-item-controls");
+      const productId = controls.getAttribute("data-product-id");
+      const span = controls.querySelector(".counter-value");
+      let value = parseInt(span.textContent, 10) || 0;
+      if (action === "plus") value++;
+      if (action === "minus" && value > 0) value--;
+      span.textContent = String(value);
+      updateEditLine(productId);
+    });
+  });
+
+  itemsDiv.querySelectorAll(".edit-weight-input").forEach(input => {
+    input.addEventListener("input", () => {
+      const controls = input.closest(".edit-item-controls");
+      const productId = controls.getAttribute("data-product-id");
+      updateEditLine(productId);
+    });
   });
 
   updateEditOrderTotal(orderId);
   showScreen("screen-edit-order");
-
-  // Afegim listeners a inputs
-  itemsDiv.querySelectorAll(".edit-kg-input, .edit-g-input").forEach(input => {
-    input.addEventListener("input", handleEditWeightChange);
-  });
 }
 
-function handleEditWeightChange() {
+function updateEditLine(productId) {
   if (currentEditOrderId == null) return;
   const order = state.orders.find(o => o.id === currentEditOrderId);
   if (!order) return;
 
+  const item = order.items.find(it => it.productId === productId);
+  if (!item) return;
+
   const itemsDiv = document.getElementById("edit-order-items");
+  const controls = itemsDiv.querySelector(
+    `.edit-item-controls[data-product-id="${productId}"]`
+  );
+  if (!controls) return;
 
-  order.items.forEach((item, index) => {
-    const kgInput = itemsDiv.querySelector(`.edit-kg-input[data-index="${index}"]`);
-    const gInput = itemsDiv.querySelector(`.edit-g-input[data-index="${index}"]`);
+  const qtySpan = controls.querySelector(".counter-value");
+  const weightInput = controls.querySelector(".edit-weight-input");
 
-    const kg = Number(kgInput?.value) || 0;
-    const g = Number(gInput?.value) || 0;
-    const weightKg = kg + g / 1000;
+  const qty = parseInt(qtySpan.textContent, 10) || 0;
+  const weight = Number(weightInput.value) || 0;
 
-    item.weightKg = weightKg > 0 ? weightKg : null;
+  item.quantity = qty;
+  item.weightKg = weight > 0 ? weight : null;
 
-    const pricePerKg = state.settings.prices[item.productId] || 0;
-    const lineTotal = weightKg > 0 ? round2(weightKg * pricePerKg) : 0;
-    item.lineTotal = lineTotal;
+  const pricePerKg = state.settings.prices[productId] || 0;
+  const lineTotal = weight > 0 && pricePerKg > 0 ? round2(weight * pricePerKg) : 0;
+  item.lineTotal = lineTotal;
 
-    const span = itemsDiv.querySelector(
-      `.line-total[data-index="${index}"]`
-    );
-    if (span) {
-      span.textContent = formatCurrency(lineTotal);
-    }
-  });
+  const totalSpan = itemsDiv.querySelector(
+    `.line-total[data-product-id="${productId}"]`
+  );
+  if (totalSpan) {
+    totalSpan.textContent = formatCurrency(lineTotal);
+  }
 
   updateEditOrderTotal(currentEditOrderId);
   saveState();
@@ -399,7 +515,24 @@ function setupEditOrderButtons() {
   });
 
   btnSave.addEventListener("click", () => {
-    // Ja està tot desat en temps real
+    if (currentEditOrderId == null) return;
+    const order = state.orders.find(o => o.id === currentEditOrderId);
+    if (!order) return;
+
+    // Actualitzar client i observacions
+    order.clientName = document.getElementById("edit-client-name").value.trim() || order.clientName;
+    order.notes = document.getElementById("edit-notes").value.trim();
+
+    // Eliminam línies sense quantitat ni pes
+    order.items = order.items.filter(
+      it =>
+        (it.quantity || 0) > 0 ||
+        (it.weightKg || 0) > 0 ||
+        (it.approxWeightKg || 0) > 0
+    );
+
+    updateEditOrderTotal(order.id);
+    saveState();
     alert("Comanda actualitzada.");
     currentEditOrderId = null;
     showScreen("screen-comanda");
@@ -464,7 +597,6 @@ function renderCobroList() {
         </div>
       `;
 
-      // events
       const preparedCheckbox = div.querySelector(".cobro-prepared");
       const deliveredCheckbox = div.querySelector(".cobro-delivered");
       const amountInput = div.querySelector(".cobro-amount-input");
@@ -472,11 +604,14 @@ function renderCobroList() {
       preparedCheckbox.addEventListener("change", () => {
         order.status.prepared = preparedCheckbox.checked;
         saveState();
+        // Actualitzar colors a llistat de comandes
+        renderOrderList();
       });
 
       deliveredCheckbox.addEventListener("change", () => {
         order.status.delivered = deliveredCheckbox.checked;
         saveState();
+        renderOrderList();
       });
 
       amountInput.addEventListener("change", () => {
@@ -485,9 +620,12 @@ function renderCobroList() {
         if (val > 0) {
           order.status.paid = true;
           saveState();
-          renderCobroList(); // desapareix de la llista
+          renderOrderList(); // canvia color i es mou al final
+          renderCobroList(); // desapareix de cobro
         } else {
+          order.status.paid = false;
           saveState();
+          renderOrderList();
         }
       });
 
@@ -536,7 +674,6 @@ function exportCSV() {
   const sep = ";";
   const lines = [];
 
-  // capçalera
   lines.push([
     "id_comanda",
     "data",
@@ -584,7 +721,7 @@ function exportCSV() {
           ...base,
           getProductLabel(item.productId),
           item.quantity || 0,
-          item.weightKg || "",
+          item.weightKg || item.approxWeightKg || "",
           pricePerKg || "",
           item.lineTotal || 0,
           order.total || 0,
@@ -628,6 +765,5 @@ document.addEventListener("DOMContentLoaded", () => {
   const exportBtn = document.getElementById("export-csv");
   exportBtn.addEventListener("click", exportCSV);
 
-  // Carregam primer llistat correctament si es va quedar obert
   renderOrderList();
 });

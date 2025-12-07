@@ -2,15 +2,32 @@
 <html lang="ca">
 <head>
   <meta charset="UTF-8" />
-  <title>Control de comandes embotits</title>
+  <title>Comandes embotits</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Iconos para iPhone y navegadores -->
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Comandes" />
+
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app">
     <header class="app-header">
-      <h1>Control de comandes</h1>
-      <p class="app-subtitle">Sobrassada · Llonganissa · Camaiot · Botifarrons</p>
+      <div class="app-header-inner">
+        <!-- Logo de sobrassada -->
+        <img src="icon-192.png" alt="Logo sobrassada" class="app-logo" />
+        <div>
+          <h1>Comandes embotits</h1>
+          <p class="app-subtitle">
+            Sobrassada · Llonganissa · Camaiot · Botifarrons
+          </p>
+        </div>
+      </div>
     </header>
 
     <main>
@@ -125,6 +142,7 @@
       <section id="screen-comanda" class="screen">
         <h2>Llistat de comandes</h2>
         <div id="order-list" class="list-container"></div>
+        <div id="order-totals" class="overall-totals"></div>
         <div class="form-actions">
           <button type="button" class="secondary-btn nav-btn" data-target="screen-home">Tornar</button>
         </div>
@@ -133,8 +151,21 @@
       <!-- PANTALLA EDICIÓ COMANDA -->
       <section id="screen-edit-order" class="screen">
         <h2>Editar comanda</h2>
-        <div id="edit-order-header" class="edit-header"></div>
+
+        <div id="edit-order-header" class="edit-header">
+          <div class="form-group">
+            <label for="edit-client-name">Nom del client</label>
+            <input type="text" id="edit-client-name" />
+          </div>
+          <div class="form-group">
+            <label for="edit-notes">Observacions</label>
+            <textarea id="edit-notes" rows="2"></textarea>
+          </div>
+          <div id="edit-order-date" class="edit-date"></div>
+        </div>
+
         <div id="edit-order-items" class="list-container"></div>
+
         <div class="total-box">
           <span>Total comanda:</span>
           <strong id="edit-order-total">0,00 €</strong>

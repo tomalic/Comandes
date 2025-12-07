@@ -17,22 +17,38 @@ body {
   flex-direction: column;
 }
 
+/* Header */
+
 .app-header {
-  padding: 1rem 1.2rem 0.5rem;
+  padding: 0.8rem 1.2rem 0.6rem;
   background: #b22222;
   color: #fff;
 }
 
+.app-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.app-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
 .app-header h1 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.3rem;
 }
 
 .app-subtitle {
-  margin: 0.25rem 0 0.5rem;
+  margin: 0.15rem 0 0.3rem;
   font-size: 0.85rem;
   opacity: 0.9;
 }
+
+/* Main */
 
 main {
   flex: 1;
@@ -142,6 +158,19 @@ textarea {
   font-weight: 600;
 }
 
+/* Small counters for editing */
+
+.small-counter .counter-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  font-size: 1rem;
+}
+
+.small-counter .counter-value {
+  font-size: 0.95rem;
+}
+
 /* Buttons */
 
 button {
@@ -206,6 +235,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
+  transition: background 0.2s ease;
 }
 
 .order-row-header {
@@ -223,9 +253,28 @@ button {
   opacity: 0.8;
 }
 
+.order-row-items {
+  font-size: 0.8rem;
+  opacity: 0.9;
+}
+
 .order-row-status {
   font-size: 0.8rem;
   text-align: right;
+}
+
+/* Estado colores */
+
+.order-row.status-prepared {
+  background: #fff9c4; /* amarillo claro */
+}
+
+.order-row.status-delivered {
+  background: #ffe4ec; /* rosa claro */
+}
+
+.order-row.status-paid {
+  background: #d0f8ce; /* verde claro */
 }
 
 .badge {
@@ -237,6 +286,22 @@ button {
   margin-left: 0.2rem;
 }
 
+/* Totals abajo de comanda */
+
+.overall-totals {
+  margin-top: 0.8rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: 8px;
+  background: #fffbe6;
+  border: 1px solid #f1e3a0;
+  font-size: 0.85rem;
+}
+
+.overall-totals h3 {
+  margin-top: 0;
+  margin-bottom: 0.3rem;
+}
+
 /* Edit order */
 
 .edit-header {
@@ -244,8 +309,9 @@ button {
   font-size: 0.9rem;
 }
 
-.edit-header strong {
-  display: block;
+.edit-date {
+  font-size: 0.8rem;
+  opacity: 0.8;
 }
 
 .edit-item-row {
@@ -266,14 +332,17 @@ button {
   opacity: 0.85;
 }
 
-.edit-item-inputs {
+.edit-item-controls {
   display: flex;
-  gap: 0.4rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
   margin-top: 0.3rem;
 }
 
-.edit-item-inputs input[type="number"] {
-  width: 100%;
+.edit-item-controls .form-inline {
+  flex: 1;
+  justify-content: flex-end;
 }
 
 .edit-item-amount {
@@ -349,5 +418,15 @@ button {
   .form-actions {
     flex-direction: column-reverse;
     align-items: stretch;
+  }
+
+  .edit-item-controls {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .edit-item-controls .form-inline {
+    width: 100%;
+    justify-content: flex-start;
   }
 }
